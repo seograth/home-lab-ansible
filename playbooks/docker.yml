@@ -1,0 +1,48 @@
+---
+- name: Install k0s Kubernetes on Raspberry Pi
+  hosts: rpi4b
+  become: yes
+
+  vars:
+    k0s_version: "v1.31.1+k0s.0"   # pick latest stable from https://github.com/k0sproject/k0s/releases
+    k0s_binary_url: "https://github.com/k0sproject/k0s/releases/download/{{ k0s_version }}/k0s-{{ k0s_version }}-arm64"
+
+  tasks:
+    - name: Install prerequisites
+      apt:
+        name:
+          - curl
+          - socat
+          - conntrack
+          - iptables
+          - ebtables
+        state: present
+        update_cache: yes
+
+    - name: Download k0s binary
+      get_url:
+        url: "{{ k0s_binary_url }}"
+        dest: /usr/local/bin/k0s
+        mode: '0755'
+
+    - name: Create k0s service
+      command: k0s install controller --single
+      args:
+        creates: /etc/systemd/system/k0scontroller.service
+
+    - name: Enable and start k0s
+      systemd:
+        name: k0scontroller
+        enabled: yes
+        state: started
+
+    - name: Wait for kubeconfig to be generated
+      wait_for:
+        path: /var/lib/k0s/pki/admin.conf
+        timeout: 60
+
+    - name: Fetch kubeconfig for local use
+      fetch:
+        src: /var/lib/k0s/pki/admin.conf
+        dest: ./kubeconfig_rpi4b
+        flat: yes

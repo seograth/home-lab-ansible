@@ -1,0 +1,25 @@
+---
+- name: Base setup for Raspberry Pi
+  hosts: rpi4b
+  become: yes
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Upgrade all packages
+      apt:
+        upgrade: dist
+        autoremove: yes
+
+    - name: Ensure basic tools are installed
+      apt:
+        name:
+          - git
+          - curl
+          - wget
+          - unzip
+          - build-essential
+        state: present
